@@ -1,0 +1,33 @@
+# Environment & secrets
+.env
+.env.production
+.env.local
+*.env
+
+# Databases
+*.db
+Databases/
+
+# Logs
+All_logs/
+*.log
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+*.egg-info/
+
+# Node
+node_modules/
+dist/
+.vite/
+
+# Docker
+.docker/
+
+# OS
+.DS_Store
+Thumbs.db

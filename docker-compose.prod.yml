@@ -1,0 +1,109 @@
+version: "3.8"
+
+# OrderFlow Production Docker Compose
+# All credentials and IPs below are placeholders — set real values in .env.production
+
+services:
+
+  central_oms:
+    build:
+      context: ./Central_OMS
+      target: prod
+    container_name: central_oms
+    ports:
+      - "0.0.0.0:8000:8000"
+    env_file: .env.production
+    volumes:
+      - ./All_logs:/app/All_logs
+      - ./Central_OMS/Databases:/app/Databases
+    networks:
+      - orderflow_net
+    restart: unless-stopped
+
+  papertrade_oms:
+    build:
+      context: ./Brokers_OMS/papertrade
+      target: prod
+    container_name: papertrade_oms
+    ports:
+      - "0.0.0.0:8001:8001"
+    env_file: .env.production
+    volumes:
+      - ./All_logs:/app/All_logs
+      - ./Central_OMS/Databases:/app/Common_databases
+      - ./Brokers_OMS/papertrade/Databases:/app/Databases
+    networks:
+      - orderflow_net
+    depends_on:
+      - central_oms
+    restart: unless-stopped
+
+  zerodha_oms:
+    build:
+      context: ./Brokers_OMS/zerodha
+      target: prod
+    container_name: zerodha_oms
+    ports:
+      - "0.0.0.0:8003:8003"
+    env_file: .env.production
+    volumes:
+      - ./All_logs:/app/All_logs
+      - ./Central_OMS/Databases:/app/Common_databases
+      - ./Brokers_OMS/zerodha/Databases:/app/Databases
+    networks:
+      - orderflow_net
+    depends_on:
+      - central_oms
+    restart: unless-stopped
+
+  kotakneov2_oms:
+    build:
+      context: ./Brokers_OMS/kotakneov2
+      target: prod
+    container_name: kotakneov2_oms
+    ports:
+      - "0.0.0.0:8004:8004"
+    command: ["uvicorn", "app.myapi:app", "--host", "0.0.0.0", "--port", "8004", "--ws", "wsproto"]
+    env_file: .env.production
+    volumes:
+      - ./All_logs:/app/All_logs
+      - ./Central_OMS/Databases:/app/Common_databases
+      - ./Brokers_OMS/kotakneov2/Databases:/app/Databases
+    networks:
+      - orderflow_net
+    depends_on:
+      - central_oms
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./Frontend
+      target: prod
+      args:
+        - VITE_WS_BASE=ws://YOUR_SERVER_IP:8000/ws
+        - VITE_WS_OPTION_CHAIN=ws://OC_SERVER_IP:PORT/ws/oc/index/5
+    container_name: frontend
+    ports:
+      - "0.0.0.0:80:80"
+    networks:
+      - orderflow_net
+    depends_on:
+      - central_oms
+    restart: unless-stopped
+
+  # ── Planned / In Development ──────────────────────────────────────
+  # execution_gateway:
+  #   build: ./Execution_Gateway
+  #   ports: ["8006:8006"]
+
+  # rms:
+  #   build: ./RMS
+  #   ports: ["8007:8007"]
+
+  # redis:
+  #   image: redis:7-alpine
+  #   ports: ["6379:6379"]
+
+networks:
+  orderflow_net:
+    driver: bridge
